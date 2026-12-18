@@ -68,6 +68,10 @@ Just(42).promoteError() // AnyPublisher<Int, SomeError>
 [firstPublisher, secondPublisher].merge // values of both, as they arrive
 ```
 
+`combineLatest` subscribes to the publishers on the first request, honors the demand of the subscriber
+(keeping only the latest combination), fails as soon as one publisher fails and finishes when all of them finish;
+an empty collection finishes immediately.
+
 ### Swift Concurrency
 
 ```swift
@@ -78,6 +82,10 @@ for await value in publisher.asyncStream {
 stream.publisher
 	.sink { print($0) }
 ```
+
+`asyncStream` and `AsyncStream.publisher` require `Sendable` elements. The stream behind `publisher` is iterated
+when the first subscriber requests values and stops when all subscribers cancel. `AsyncStream` supports a single
+consumer, so subscribe to the publisher of a stream from one `publisher` access only.
 
 Every public declaration is documented: use Quick Help in Xcode (⌥-click) for details and examples.
 
