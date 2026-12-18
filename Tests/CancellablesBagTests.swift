@@ -33,6 +33,25 @@ final class CancellablesBagTests: XCTestCase {
 		XCTAssertEqual(cancellations, 2)
 	}
 	
+	func testCancellationHandlerCanUseBagFromAnotherThread() {
+		// The cancellables used to be cancelled while the lock was held,
+		// so a handler that waited for another thread using the bag deadlocked.
+		let bag = CancellablesBag()
+		var result: DispatchTimeoutResult?
+		bag.store(
+			AnyCancellable {
+				let done = DispatchSemaphore(value: 0)
+				DispatchQueue.global().async {
+					_ = bag.isEmpty
+					done.signal()
+				}
+				result = done.wait(timeout: .now() + 2)
+			}
+		)
+		bag.cancelAll()
+		XCTAssertEqual(result, .success)
+	}
+	
 	func testRemovedCancellableIsNotCancelled() {
 		let bag = CancellablesBag()
 		var cancellations = 0

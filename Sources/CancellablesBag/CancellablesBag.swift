@@ -108,12 +108,17 @@ public extension CancellablesBag {
 public extension CancellablesBag {
 	
 	/// Cancels all cancellables and removes them from the bag.
+	///
+	/// The cancellables are removed while the lock is held and cancelled after it is released,
+	/// so their cancellation handlers can use the bag, also from other threads.
 	func cancelAll() {
-		synchronized {
-			cancellables.forEach {
-				$0.cancel()
-			}
-			cancellables.removeAll()
+		let cancellables: Set<AnyCancellable> = synchronized {
+			let cancellables = self.cancellables
+			self.cancellables.removeAll()
+			return cancellables
+		}
+		cancellables.forEach {
+			$0.cancel()
 		}
 	}
 	
