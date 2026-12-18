@@ -1,13 +1,25 @@
 import Foundation
 import Combine
 
+/// A publisher that combines the latest values of a collection of publishers into an array.
+///
+/// The publisher emits an array, in the order of the collection, every time one of the publishers emits
+/// a value, once all of them have emitted at least one value. It finishes when all publishers finish
+/// and fails when one of them fails.
+///
+/// ```swift
+/// CombineLatestCollection([first, second])
+/// 	.sink { values in print(values) }
+/// ```
 public struct CombineLatestCollection<Publishers> where
 Publishers: Collection,
 Publishers.Element: Publisher
 {
 	// MARK: - Type Definition
 	
+	/// The array of the latest values of the publishers, in the order of the collection.
 	public typealias Output = [Publishers.Element.Output]
+	/// The failure type of the publishers.
 	public typealias Failure = Publishers.Element.Failure
 	
 	// MARK: - Stored Properties
@@ -16,6 +28,9 @@ Publishers.Element: Publisher
 	
 	// MARK: - Life Cycle
 	
+	/// Creates a publisher that combines the latest values of the given publishers.
+	///
+	/// - Parameter publishers: The publishers to combine.
 	public init(_ publishers: Publishers) {
 		self.publishers = publishers
 	}
@@ -36,12 +51,22 @@ extension CombineLatestCollection: Publisher {
 		)
 		subscriber.receive(subscription: subscription)
 	}
+	
 }
+
+// MARK: - Equatable
+
+extension CombineLatestCollection: Equatable where Publishers: Equatable {}
+
+// MARK: - Sendable
+
+extension CombineLatestCollection: Sendable where Publishers: Sendable {}
 
 // MARK: - Subscription
 
 extension CombineLatestCollection {
 	
+	/// The subscription of a subscriber to a `CombineLatestCollection`.
 	public final class Subscription<Subscriber>: Combine.Subscription
 	where
 	Subscriber: Combine.Subscriber,

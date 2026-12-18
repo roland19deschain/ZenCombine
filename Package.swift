@@ -1,14 +1,14 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.4
 
 import PackageDescription
 
 let package = Package(
 	name: "ZenCombine",
 	platforms: [
-		.iOS(.v15),
-		.tvOS(.v15),
-		.macOS(.v10_15),
-		.watchOS(.v6)
+		.iOS(.v26),
+		.tvOS(.v26),
+		.macOS(.v26),
+		.watchOS(.v26)
 	],
 	products: [
 		.library(
@@ -30,5 +30,5 @@ let package = Package(
 			path: "Tests/"
 		)
 	],
-	swiftLanguageVersions: [.v5]
+	swiftLanguageModes: [.v6]
 )

@@ -1,10 +1,24 @@
 import Combine
 import Foundation
 
-public final class CancellablesBag {
+/// A thread-safe container of cancellables that cancels them when it is deallocated.
+///
+/// Unlike `Set<AnyCancellable>`, the bag is a reference type: it can be shared, passed to other objects
+/// and used from several threads at the same time.
+///
+/// ```swift
+/// let bag = CancellablesBag()
+/// publisher
+/// 	.sink { print($0) }
+/// 	.store(in: bag)
+/// ```
+///
+/// `@unchecked Sendable` is safe: the cancellables are accessed only while the lock is held.
+public final class CancellablesBag: @unchecked Sendable {
 	
-	// MARK: - Stored Properties / Introspection
+	// MARK: - Computed Properties / Introspection
 	
+	/// A Boolean value indicating whether the bag has no cancellables.
 	public var isEmpty: Bool {
 		synchronized {
 			cancellables.isEmpty
@@ -18,6 +32,7 @@ public final class CancellablesBag {
 	
 	// MARK: - Life Cycle
 	
+	/// Creates an empty bag.
 	public init() {}
 	
 	deinit {
@@ -30,18 +45,34 @@ public final class CancellablesBag {
 
 public extension CancellablesBag {
 	
+	/// Adds the cancellable to the bag.
+	///
+	/// - Parameter cancellable: The cancellable to keep until the bag is cancelled or deallocated.
 	func store(_ cancellable: AnyCancellable) {
 		synchronized {
 			cancellables.insert(cancellable)
 		}
 	}
 	
+	/// Adds the cancellables to the bag.
+	///
+	/// - Parameter cancellables: The cancellables to keep until the bag is cancelled or deallocated.
 	func store(_ cancellables: [AnyCancellable]) {
 		synchronized {
 			self.cancellables.formUnion(cancellables)
 		}
 	}
 	
+	/// Adds the cancellables to the bag.
+	///
+	/// ```swift
+	/// bag.store(
+	/// 	first.sink { print($0) },
+	/// 	second.sink { print($0) }
+	/// )
+	/// ```
+	///
+	/// - Parameter cancellables: The cancellables to keep until the bag is cancelled or deallocated.
 	func store(_ cancellables: AnyCancellable...) {
 		store(cancellables)
 	}
@@ -52,12 +83,18 @@ public extension CancellablesBag {
 
 public extension CancellablesBag {
 	
+	/// Removes the cancellable from the bag without cancelling it.
+	///
+	/// - Parameter cancellable: The cancellable to remove.
 	func remove(_ cancellable: AnyCancellable) {
 		synchronized {
 			cancellables.remove(cancellable)
 		}
 	}
 	
+	/// Removes the cancellables from the bag without cancelling them.
+	///
+	/// - Parameter cancellables: The cancellables to remove.
 	func remove(_ cancellables: [AnyCancellable]) {
 		synchronized {
 			self.cancellables.subtract(cancellables)
@@ -69,7 +106,8 @@ public extension CancellablesBag {
 // MARK: - Controls / Cancel
 
 public extension CancellablesBag {
-
+	
+	/// Cancels all cancellables and removes them from the bag.
 	func cancelAll() {
 		synchronized {
 			cancellables.forEach {
@@ -85,7 +123,8 @@ public extension CancellablesBag {
 
 private extension CancellablesBag {
 	
-	@discardableResult private func synchronized<T>(
+	/// Executes the closure while the lock is held.
+	@discardableResult func synchronized<T>(
 		_ execute: () throws -> T
 	) rethrows -> T {
 		lock.lock()
