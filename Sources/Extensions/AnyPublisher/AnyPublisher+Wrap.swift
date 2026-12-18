@@ -18,7 +18,7 @@ public extension AnyPublisher {
 	/// Returns a publisher that computes the value on a global queue and emits it once.
 	///
 	/// The value is computed for every subscriber, when it subscribes. The value
-	/// and the completion are delivered on the global queue.
+	/// and the completion are delivered on the global queue, so the computation and the value must be `Sendable`.
 	///
 	/// ```swift
 	/// AnyPublisher<Data, Never>.wrapAsync(qos: .utility, compress(data))
@@ -30,8 +30,8 @@ public extension AnyPublisher {
 	/// - Returns: A deferred publisher that emits the computed value and finishes.
 	static func wrapAsync(
 		qos: DispatchQoS.QoSClass = .default,
-		_ result: @autoclosure @escaping () -> Output
-	) -> Self {
+		_ result: @autoclosure @escaping @Sendable () -> Output
+	) -> Self where Output: Sendable {
 		Deferred {
 			Just(())
 				.receive(on: DispatchQueue.global(qos: qos))
